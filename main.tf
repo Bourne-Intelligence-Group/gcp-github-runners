@@ -213,8 +213,8 @@ resource "google_compute_instance" "runner" {
     serial-port-enable     = "FALSE"
 
     startup-script = templatefile("${path.module}/startup.sh", {
-      runner_workers = var.runner_workers
-      github_org     = var.github_org
+      runner_workers           = var.runner_workers
+      go_private_module_prefix = var.go_private_module_prefix
     })
   }
 

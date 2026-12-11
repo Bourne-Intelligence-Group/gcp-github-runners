@@ -9,6 +9,8 @@ An OpenTofu reference implementation for one Ubuntu 24.04 LTS x86-64 Compute Eng
 >
 > Keep public repositories, untrusted pull requests (including private forks), and workloads with different trust levels off this host. Runner labels route jobs. Repository and runner-group access policies control who can use a runner.
 
+**In short:** one persistent `e2-standard-4` VM runs up to four self-hosted workers that keep their build caches between jobs. Two existing CI workflows went from 27 min to 65 s and from 24 min to 45 s after moving from ephemeral GitHub-hosted runners to this host. Much of that comes from warm caches, so treat it as one author's observation, not a benchmark ([details](#observed-production-timings)). Fixed infrastructure costs about **$111.49/month** at `us-central1` list rates before any credits ([estimate](#cost-estimate)).
+
 ## Architecture
 
 ```text
@@ -17,7 +19,7 @@ Trusted private GitHub repositories
             |
    Shielded Ubuntu 24.04 x86-64 VM
    e2-standard-4 · 4 vCPUs · 16 GiB RAM
-   ├── gha-runner@1 … gha-runner@N (default N=3)
+   ├── gha-runner@1 … gha-runner@N (default N=2)
    ├── /opt/actions-runner-N (one configuration and workspace per worker)
    ├── /var/cache/gha (shared build caches)
    ├── Shared runner user, Docker daemon, and 100 GiB pd-balanced boot disk
@@ -30,7 +32,7 @@ Trusted private GitHub repositories
 - The VM has an ephemeral external IPv4 for internet access. GitHub runner traffic is outbound. The VPC rules allow SSH from Google's IAP range, then deny other IPv4 ingress to matching instances. Check effective organization, folder, and VPC firewall policies. The HTTPS egress allow rule does not restrict the VPC's implied allow-egress behavior. DNS, metadata, and package repositories also need to be reachable.
 - The VM's service account uses the `cloud-platform` scope. This stack grants it project-level Logging Writer and Monitoring Metric Writer. Jobs and containers can reach the metadata service and obtain this identity's credentials. Keep that account dedicated and check inherited IAM before deploying.
 - Reboots retain the boot disk, installed toolchains, caches, runner configuration, and local credentials. Instance or disk replacement and teardown normally delete the boot disk. Treat caches and workspaces as expendable. Review snapshots as sensitive because they can contain credentials and private code.
-- The default three slots share the same four vCPUs, 16 GiB RAM, disk I/O, and Docker daemon. For parallel Go builds, container builds, or memory-heavy tests, start with one or two slots and measure queue time, runtime, and resource pressure before increasing. Each job can itself use several cores.
+- The default two slots share the same four vCPUs, 16 GiB RAM, disk I/O, and Docker daemon. For parallel Go builds, container builds, or memory-heavy tests, keep one or two slots and measure queue time, runtime, and resource pressure before increasing. Each job can itself use several cores.
 
 ## Prerequisites
 
@@ -54,7 +56,7 @@ cd gcp-github-runners
 cp terraform.tfvars.example terraform.tfvars
 ```
 
-Set `project_id`, confirm `network`, and keep `region` and `zone` consistent. Pick a worker count from 1 to 4. Set `github_org` to the Go module namespace, or leave it empty to use the normal Go proxy and checksum configuration. That field does not select the GitHub registration target. Use x86-64 machine types supported in the chosen zone.
+Set `project_id`, confirm `network`, and keep `region` and `zone` consistent. Pick a worker count from 1 to 4. Set `go_private_module_prefix` to your private Go module path prefix, such as `github.com/OWNER`, or leave it empty to use the normal Go proxy and checksum configuration. Use x86-64 machine types supported in the chosen zone.
 
 The default is local state. For a shared GCS backend, configure the commented example in [versions.tf](./versions.tf). The Cloud Storage API and separately managed state bucket with appropriate access controls must be ready before initialization. Keep local state, saved plans, and credentials out of Git. Add only intentional provider upgrades to the committed lockfile.
 
@@ -156,7 +158,7 @@ The **Google AI Ultra 20x** subscription is a separate paid product. Google list
 
 ## Observed production timings
 
-These are author-reported cold-to-warm observations after moving existing CI workflows from ephemeral GitHub-hosted runners to a persistent `e2-standard-4` with warm local caches. The numbers describe those workflows and their cache conditions. No controlled hardware comparison or repeat-run distribution is available.
+These are author-reported observations after moving existing CI workflows from ephemeral GitHub-hosted runners to a persistent `e2-standard-4` with warm local caches. The numbers describe those workflows and their cache conditions. No controlled hardware comparison or repeat-run distribution is available.
 
 | Workload | Before, ephemeral runner | After, persistent runner |
 | --- | ---: | ---: |
