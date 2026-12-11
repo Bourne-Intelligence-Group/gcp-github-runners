@@ -8,11 +8,11 @@ instance_name     = "gha-runner"
 machine_type      = "e2-standard-4"
 boot_disk_size_gb = 100
 boot_disk_type    = "pd-balanced"
-runner_workers    = 3
+runner_workers    = 2
 network           = "default"
 
-# Optional: GitHub org/user namespace for GOPRIVATE and GONOSUMDB (private Go modules only).
-# github_org = "OWNER"
+# Optional: Go module path prefix for GOPRIVATE and GONOSUMDB (private Go modules only).
+# go_private_module_prefix = "github.com/OWNER"
 
 # Optional, if the root device label differs on your VM.
 # root_disk_device = "/dev/sda1"

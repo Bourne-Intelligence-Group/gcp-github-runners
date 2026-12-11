@@ -121,7 +121,7 @@ variable "root_disk_device" {
 variable "runner_workers" {
   description = "Number of worker slots provisioned on the VM, from 1 to 4. Registration and removal are separate operations."
   type        = number
-  default     = 3
+  default     = 2
 
   validation {
     condition     = var.runner_workers >= 1 && var.runner_workers <= 4 && floor(var.runner_workers) == var.runner_workers
@@ -129,14 +129,14 @@ variable "runner_workers" {
   }
 }
 
-variable "github_org" {
-  description = "GitHub organization or user namespace for GOPRIVATE and GONOSUMDB. Leave empty if you do not use private Go modules. This does not select the registration target."
+variable "go_private_module_prefix" {
+  description = "Go module path prefix written to GOPRIVATE and GONOSUMDB, such as github.com/OWNER. Leave empty to use the default Go proxy and checksum database."
   type        = string
   default     = ""
 
   validation {
-    condition     = var.github_org == "" || (length(var.github_org) <= 39 && can(regex("^[a-zA-Z0-9]+(-[a-zA-Z0-9]+)*$", var.github_org)))
-    error_message = "github_org must be empty or a valid GitHub namespace of at most 39 characters."
+    condition     = var.go_private_module_prefix == "" || (length(var.go_private_module_prefix) <= 255 && can(regex("^[a-z0-9]+([.-][a-z0-9]+)*\\.[a-z]{2,}(/[A-Za-z0-9._~-]+)*$", var.go_private_module_prefix)))
+    error_message = "go_private_module_prefix must be empty or a module path prefix such as github.com/OWNER, without wildcards, commas, or a trailing slash."
   }
 }
 

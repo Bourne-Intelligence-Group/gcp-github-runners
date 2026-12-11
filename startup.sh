@@ -9,7 +9,7 @@ set -Eeuo pipefail
 export DEBIAN_FRONTEND=noninteractive
 umask 0022
 readonly RUNNER_WORKERS="${runner_workers}"
-readonly GITHUB_ORG="${github_org}"
+readonly GO_PRIVATE_MODULE_PREFIX="${go_private_module_prefix}"
 readonly READY=/var/lib/gha-runner-provisioned
 readonly TOOLCHAINS=/usr/local/lib/gha-toolchains
 
@@ -113,9 +113,9 @@ sudo -H -u runner -- env \
 # The service reads this root-owned configuration. Registration owns the
 # individual worker's .env, which bootstrap never creates or overwrites.
 : >"$stage/runner.env"
-if [[ -n "$GITHUB_ORG" ]]; then
-  printf 'GOPRIVATE=github.com/%s/*\nGONOSUMDB=github.com/%s/*\n' \
-    "$GITHUB_ORG" "$GITHUB_ORG" >"$stage/runner.env"
+if [[ -n "$GO_PRIVATE_MODULE_PREFIX" ]]; then
+  printf 'GOPRIVATE=%s\nGONOSUMDB=%s\n' \
+    "$GO_PRIVATE_MODULE_PREFIX" "$GO_PRIVATE_MODULE_PREFIX" >"$stage/runner.env"
 fi
 install -m 0644 "$stage/runner.env" /etc/gha-runner.env
 

@@ -119,7 +119,7 @@ class StartupTest(unittest.TestCase):
         # Ubuntu commands have only fixture tools on PATH. All writable
         # absolute paths in the script are mapped to the temporary tree.
         source = STARTUP.read_text().replace("${runner_workers}", "2")
-        source = source.replace("${github_org}", "example-org").replace("$${", "${")
+        source = source.replace("${go_private_module_prefix}", "github.com/example-org").replace("$${", "${")
         source = re.sub(r"(?<![\w/:])/(etc|home|opt|proc|run|tmp|usr|var)/",
                         lambda match: str(self.root) + match.group(0), source)
         source = source.replace("\ncd /\n", f'\ncd "{self.root}"\n')
