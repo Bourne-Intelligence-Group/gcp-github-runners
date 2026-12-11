@@ -1,0 +1,18 @@
+# Copy to terraform.tfvars (gitignored) and replace placeholders before running `tofu apply`.
+# NEVER store GitHub runner tokens, PATs, or SSH private keys in this file.
+
+project_id        = "your-gcp-project-id"
+region            = "us-central1"
+zone              = "us-central1-a"
+instance_name     = "gha-runner"
+machine_type      = "e2-standard-4"
+boot_disk_size_gb = 100
+boot_disk_type    = "pd-balanced"
+runner_workers    = 3
+network           = "default"
+
+# Optional: GitHub org/user namespace for GOPRIVATE and GONOSUMDB (private Go modules only).
+# github_org = "OWNER"
+
+# Optional, if the root device label differs on your VM.
+# root_disk_device = "/dev/sda1"
