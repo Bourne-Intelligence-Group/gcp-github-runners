@@ -1,0 +1,54 @@
+# Local OpenTofu / Terraform working directories and plugin caches
+**/.terraform/*
+**/.tofu/*
+
+# State files (may contain sensitive resource metadata or outputs)
+*.tfstate
+*.tfstate.*
+
+# Variable definition files (keep terraform.tfvars.example tracked)
+*.tfvars
+*.tfvars.json
+
+# Crash logs and local override files
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Local CLI configuration
+.terraformrc
+terraform.rc
+.tofurc
+tofu.rc
+
+# OS metadata
+.DS_Store
+
+# Saved plans and CLI lock metadata
+*.tfplan
+*.tfplan.*
+*.plan
+tfplan
+plan.out
+.terraform.tfstate.lock.info
+
+# Local secrets and credential exports
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+service-account*.json
+application_default_credentials.json
+
+# Local editor and diagnostic artifacts
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+*.log
+__pycache__/

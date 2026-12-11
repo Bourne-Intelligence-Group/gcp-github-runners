@@ -1,0 +1,76 @@
+# Copy to .github/workflows/ci.yml only in an approved trusted private repository.
+# Protect main. Run untrusted pull requests on GitHub-hosted runners.
+# For organization runners, add `group: trusted-ci` alongside each labels list,
+# using the actual name of the runner group restricted to approved repositories.
+# Keep only the jobs that match the source in your repository.
+
+name: CI (Self-Hosted GCE Runner)
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-go:
+    name: Go Build & Test
+    runs-on:
+      labels: [self-hosted, linux, x64, gce-runner]
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build and test with the VM's Go caches
+        shell: bash
+        run: |
+          go version
+          go env GOCACHE GOMODCACHE
+          go mod download
+          go test -race ./...
+          go build ./...
+
+  infra-tofu:
+    name: OpenTofu Format & Validate
+    runs-on:
+      labels: [self-hosted, linux, x64, gce-runner]
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify OpenTofu release and validate configuration
+        shell: bash
+        env:
+          TOFU_VERSION: 1.8.8
+          TOFU_SHA256: 9e889633bc177b1d266552658020fe8ceb839445fcac82aaa7622952fd9c81bb
+        run: |
+          work_dir="$(mktemp -d "${RUNNER_TEMP}/opentofu.XXXXXX")"
+          trap 'rm -rf -- "${work_dir}"' EXIT
+          base_url="https://github.com/opentofu/opentofu/releases/download/v${TOFU_VERSION}"
+          archive="tofu_${TOFU_VERSION}_linux_amd64.zip"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 3 \
+            --output "${work_dir}/${archive}" "${base_url}/${archive}"
+
+          # The pinned digest is from the OpenTofu release's SHA256SUMS file.
+          (
+            cd "${work_dir}"
+            printf '%s  %s\n' "${TOFU_SHA256}" "${archive}" | sha256sum --check --strict -
+            unzip -q "${archive}" tofu
+          )
+
+          "${work_dir}/tofu" fmt -check -recursive
+          "${work_dir}/tofu" init -backend=false -lockfile=readonly
+          "${work_dir}/tofu" validate
